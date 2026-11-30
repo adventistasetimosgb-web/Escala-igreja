@@ -1,6 +1,7 @@
 {
  "name": "Escala",
  "short_name": "Escala",
+ "id": "./",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
@@ -8,13 +9,13 @@
  "theme_color": "#1d2f8f",
  "icons": [
   {
-   "src": "icone.png",
+   "src": "icone-v2.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icone-android.png",
+   "src": "icone-android-v2.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
