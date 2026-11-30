@@ -4,7 +4,7 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#1d2f8f",
+ "background_color": "#0b2a8a",
  "theme_color": "#1d2f8f",
  "icons": [
   {
@@ -14,7 +14,7 @@
    "purpose": "any"
   },
   {
-   "src": "icone.png",
+   "src": "icone-android.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
