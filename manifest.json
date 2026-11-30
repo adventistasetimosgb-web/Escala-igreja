@@ -1,0 +1,23 @@
+{
+ "name": "Escala",
+ "short_name": "Escala",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#1d2f8f",
+ "theme_color": "#1d2f8f",
+ "icons": [
+  {
+   "src": "icone.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icone.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
