@@ -78,7 +78,15 @@ h1{margin:0 0 2px;font-size:26px}.sub{color:var(--mut);margin:0 0 18px;font-size
 a.pri{display:inline-flex;align-items:center;border-radius:10px;padding:10px 16px;font-weight:800;text-decoration:none;background:var(--acc);color:#fff;margin-top:12px}
 /* membros */
 .mem{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.mem textarea{min-height:320px;line-height:1.6}
+.nl{display:grid;gap:6px}
+.nm{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px;font-weight:700}
+.nm.ed{border-color:var(--gold);background:#fffaf0}
+.nm button{min-height:36px;width:40px;padding:0}
+.nm .rm{background:transparent;color:var(--red);border:2px solid var(--red)}.nm .rm.conf{width:auto;padding:0 8px;font-size:12px;background:var(--red);color:#fff}
+.nm .ok{background:#1f9d55;color:#fff}
+.addr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}
+.addr input{border-style:dashed;border-color:var(--acc)}
+.vz{color:var(--mut);font-size:14px;padding:8px 0}
 @media(max-width:780px){
   .wrap{grid-template-columns:1fr}
   aside{flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px;gap:6px;position:sticky;top:0;z-index:5}
@@ -98,7 +106,7 @@ a.pri{display:inline-flex;align-items:center;border-radius:10px;padding:10px 16p
   <img src="icone-v2.png" alt="">
   <h1>Gerenciador</h1>
   <p>Só para o gerente. Digite a sua senha.</p>
-  <input id="gSenha" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Senha" aria-label="Senha do gerente">
+  <input id="gSenha" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Senha" aria-label="Senha do gerente">
   <button class="pri" id="gEntrar">Entrar</button>
   <div class="msg erro" id="gMsg"></div>
 </div></div>
@@ -134,7 +142,7 @@ a.pri{display:inline-flex;align-items:center;border-radius:10px;padding:10px 16p
   <!-- SENHAS -->
   <section class="sec" id="s-senhas" hidden>
     <h1>Senhas</h1>
-    <p class="sub">Quando trocar o responsável, troque a senha aqui e passe a nova para a pessoa nova. Use no mínimo 6 números.</p>
+    <p class="sub">Quando trocar o responsável, troque a senha aqui e passe a nova para a pessoa nova. Use no mínimo 6 letras ou números.</p>
     <div class="card" id="senhas"></div>
   </section>
 
@@ -150,10 +158,10 @@ a.pri{display:inline-flex;align-items:center;border-radius:10px;padding:10px 16p
   <!-- NOMES -->
   <section class="sec" id="s-membros" hidden>
     <h1>Membros e pregadores</h1>
-    <p class="sub">Um nome por linha. Esses nomes aparecem para o responsável montar a escala.</p>
+    <p class="sub">Escreva o nome embaixo e aperte Enter (ou "+ Adicionar"). Use ✏️ para corrigir e × para tirar. Salva sozinho.</p>
     <div class="mem">
-      <div class="card"><h2>Louvor</h2><textarea id="mLouvor"></textarea><button class="pri" data-m="louvor" style="margin-top:10px">Salvar nomes do louvor</button><div class="msg" id="mMsg-louvor"></div></div>
-      <div class="card"><h2>Pregação</h2><textarea id="mPregacao"></textarea><button class="pri" data-m="pregacao" style="margin-top:10px">Salvar nomes da pregação</button><div class="msg" id="mMsg-pregacao"></div></div>
+      <div class="card"><h2>Louvor</h2><div class="nl" id="nl-louvor"></div><div class="addr"><input id="na-louvor" placeholder="Novo nome…" aria-label="Novo nome do louvor"><button class="gold" data-add="louvor">+ Adicionar</button></div><div class="msg" id="mMsg-louvor"></div></div>
+      <div class="card"><h2>Pregação</h2><div class="nl" id="nl-pregacao"></div><div class="addr"><input id="na-pregacao" placeholder="Novo nome…" aria-label="Novo nome da pregação"><button class="gold" data-add="pregacao">+ Adicionar</button></div><div class="msg" id="mMsg-pregacao"></div></div>
     </div>
   </section>
 </main>
@@ -236,13 +244,13 @@ let aux=null;
 function linhaSenha(m,nome,quem){
   const r=document.createElement('div');r.className='srow';
   const a=document.createElement('div');const b=document.createElement('b');b.textContent=nome;const sm=document.createElement('small');sm.textContent=quem;a.append(b,sm);
-  const w1=document.createElement('div'),l1=document.createElement('label'),i1=document.createElement('input');l1.textContent='Senha atual';i1.inputMode='numeric';i1.value=m==='gerente'?'':(senhas[m]||'');i1.placeholder=m==='gerente'?'a sua senha de agora':'a que você criou no Firebase';w1.append(l1,i1);
-  const w2=document.createElement('div'),l2=document.createElement('label'),i2=document.createElement('input');l2.textContent='Nova senha';i2.inputMode='numeric';i2.placeholder='mínimo 6 números';w2.append(l2,i2);
+  const w1=document.createElement('div'),l1=document.createElement('label'),i1=document.createElement('input');l1.textContent='Senha atual';i1.autocapitalize='off';i1.value=m==='gerente'?'':(senhas[m]||'');i1.placeholder=m==='gerente'?'a sua senha de agora':'a que você criou no Firebase';w1.append(l1,i1);
+  const w2=document.createElement('div'),l2=document.createElement('label'),i2=document.createElement('input');l2.textContent='Nova senha';i2.autocapitalize='off';i2.placeholder='mínimo 6 letras ou números';w2.append(l2,i2);
   const bt=document.createElement('button');bt.className='pri';bt.textContent='Trocar senha';
   const ms=document.createElement('div');ms.className='msg';ms.style.gridColumn='1/-1';
   bt.onclick=async()=>{
     const atual=i1.value.trim(),nova=i2.value.trim();const diz=(t,ok)=>{ms.textContent=t;ms.className='msg '+(ok?'okm':'erro')};
-    if(!atual||!nova){diz('Preencha a senha atual e a nova.');return}if(nova.length<6){diz('A nova senha precisa ter pelo menos 6 números.');return}
+    if(!atual||!nova){diz('Preencha a senha atual e a nova.');return}if(nova.length<6){diz('A nova senha precisa ter pelo menos 6 letras ou números.');return}
     bt.disabled=true;diz('Trocando…',true);
     try{const {A,Au,F,db,auth}=fb;
       if(m==='gerente'){await Au.reauthenticateWithCredential(auth.currentUser,Au.EmailAuthProvider.credential(GERENTE,atual));await Au.updatePassword(auth.currentUser,nova)}
@@ -260,26 +268,40 @@ function desenharEscalas(){
   const box=$('escalas');box.textContent='';
   [['louvor','Louvor'],['pregacao','Pregação']].forEach(([m,n])=>{const d=document.createElement('div'),a=artes[m];
     if(a&&a.img){const i=document.createElement('img');i.src=a.img;i.alt='Escala de '+n;d.appendChild(i)}else{const v=document.createElement('div');v.className='vazio';v.textContent='Ainda não foi feita nenhuma escala.';d.appendChild(v)}
-    const b=document.createElement('b');b.textContent=n+(a?' – '+(MESES[a.mes]||'')+' '+(a.ano||''):'');const s=document.createElement('small');s.textContent=a&&a.quando?'atualizada em '+quando(a.quando):'';d.append(b,s);box.appendChild(d)});
+    const b=document.createElement('b');b.textContent=n+(a?' – '+(a.semana?'Semana de '+a.semana.toLowerCase():(MESES[a.mes]||'')+' '+(a.ano||'')):'');const s=document.createElement('small');s.textContent=a&&a.quando?'atualizada em '+quando(a.quando):'';d.append(b,s);box.appendChild(d)});
   const r=$('repetidos');r.textContent='';const L=artes.louvor,P=artes.pregacao;
   if(!L||!P)return;
-  if(L.mes!==P.mes||L.ano!==P.ano){const x=document.createElement('div');x.className='alert';x.textContent='As duas últimas escalas são de meses diferentes, então não dá para comparar os nomes.';r.appendChild(x);return}
-  const pm={};(P.datas||[]).forEach(x=>pm[x.d]=(x.nomes||[]).map(norm));const lista=[];
-  (L.datas||[]).forEach(x=>{const rep=(x.nomes||[]).filter(n=>(pm[x.d]||[]).includes(norm(n)));if(rep.length)lista.push(`${rep.join(', ').toUpperCase()} (dia ${x.d})`)});
+  const k=(x,a)=>`${x.a!=null?x.a:a.ano}-${x.m!=null?x.m:a.mes}-${x.d}`;
+  const pm={};(P.datas||[]).forEach(x=>pm[k(x,P)]=(x.nomes||[]).map(norm));const lista=[];
+  (L.datas||[]).forEach(x=>{const rep=(x.nomes||[]).filter(n=>(pm[k(x,L)]||[]).includes(norm(n)));if(rep.length)lista.push(`${rep.join(', ').toUpperCase()} (dia ${x.d})`)});
   const x=document.createElement('div');x.className=lista.length?'alert':'okbox';
   x.textContent=lista.length?`⚠️ Nome repetido no mesmo dia: ${lista.join(' · ')}`:'✓ Nenhum nome repetido no mesmo dia.';r.appendChild(x)}
 
 /* ---------- nomes ---------- */
-function desenharNomes(m){const d=escalas[m];let mem=[];try{mem=d?(JSON.parse(d.json).membros||[]):[]}catch(e){}
-  const ta=$(m==='louvor'?'mLouvor':'mPregacao');if(document.activeElement!==ta)ta.value=mem.join('\n')}
-document.querySelectorAll('#s-membros button[data-m]').forEach(b=>b.onclick=async()=>{
-  const m=b.dataset.m,id='mMsg-'+m,ta=$(m==='louvor'?'mLouvor':'mPregacao');
-  const nomes=[];ta.value.split('\n').map(x=>x.trim()).filter(Boolean).forEach(n=>{if(!nomes.some(x=>x.toLowerCase()===n.toLowerCase()))nomes.push(n)});
-  b.disabled=true;msg(id,'Salvando…',true);
-  try{const {F,db,auth}=fb,ref=F.doc(db,'escalas',m),s=await F.getDoc(ref);let o={};try{o=s.exists()?JSON.parse(s.data().json):{}}catch(e){}
-    o.membros=nomes;await F.setDoc(ref,{json:JSON.stringify(o),atualizado:F.serverTimestamp(),por:auth.currentUser.email});msg(id,`Salvo! ${nomes.length} nomes.`,true)}
-  catch(e){console.warn(e);msg(id,'Não salvou. Confira a internet.')}
-  b.disabled=false});
+const nomesDe=m=>{const d=escalas[m];try{return d?(JSON.parse(d.json).membros||[]):[]}catch(e){return []}};
+const ed={louvor:-1,pregacao:-1};
+async function salvarNomes(m,lista,velho,novo){
+  const {F,db,auth}=fb,ref=F.doc(db,'escalas',m);msg('mMsg-'+m,'Salvando…',true);
+  try{const s=await F.getDoc(ref);let o={};try{o=s.exists()?JSON.parse(s.data().json):{}}catch(e){}
+    o.membros=lista;if(velho&&novo){[o.itens||[],(o.sem&&o.sem.itens)||[]].forEach(a=>a.forEach(it=>{it.nomes=(it.nomes||[]).map(n=>n===velho?novo:n)}))}
+    await F.setDoc(ref,{json:JSON.stringify(o),atualizado:F.serverTimestamp(),por:auth.currentUser.email});msg('mMsg-'+m,`Salvo! ${lista.length} nomes.`,true)}
+  catch(e){console.warn(e);msg('mMsg-'+m,'Não salvou. Confira a internet.')}}
+function desenharNomes(m){
+  const box=$('nl-'+m),L=nomesDe(m);box.textContent='';
+  if(!L.length){const v=document.createElement('div');v.className='vz';v.textContent='Ninguém cadastrado ainda.';box.appendChild(v);return}
+  L.forEach((n,i)=>{const r=document.createElement('div');r.className='nm';
+    if(ed[m]===i){r.classList.add('ed');const inp=document.createElement('input');inp.value=n;const ok=document.createElement('button');ok.className='ok';ok.textContent='✓';ok.setAttribute('aria-label','Salvar');
+      const fim=()=>{const v=inp.value.trim();ed[m]=-1;if(v&&v!==n&&!L.some((x,k)=>k!==i&&x.toLowerCase()===v.toLowerCase())){const nl=L.slice();nl[i]=v;salvarNomes(m,nl,n,v)}else desenharNomes(m)};
+      ok.onclick=fim;inp.onkeydown=e=>{if(e.key==='Enter')fim();if(e.key==='Escape'){ed[m]=-1;desenharNomes(m)}};
+      r.append(inp,ok);box.appendChild(r);setTimeout(()=>{inp.focus();inp.select()},0);return}
+    const sp=document.createElement('span');sp.textContent=n;
+    const e=document.createElement('button');e.textContent='✏️';e.setAttribute('aria-label','Editar '+n);e.onclick=()=>{ed[m]=i;desenharNomes(m)};
+    const x=document.createElement('button');x.className='rm';doisToques(x,'×',()=>{salvarNomes(m,L.filter((_,k)=>k!==i))});x.setAttribute('aria-label','Remover '+n);
+    r.append(sp,e,x);box.appendChild(r)})}
+['louvor','pregacao'].forEach(m=>{const inp=$('na-'+m);
+  const add=()=>{const v=inp.value.trim();if(!v)return;const L=nomesDe(m);if(L.some(x=>x.toLowerCase()===v.toLowerCase())){msg('mMsg-'+m,'Esse nome já está na lista.');return}
+    inp.value='';salvarNomes(m,L.concat([v]));inp.focus()};
+  inp.onkeydown=e=>{if(e.key==='Enter')add()};document.querySelector(`[data-add="${m}"]`).onclick=add});
 
 /* ---------- entrar ---------- */
 let ouvindo=false;
