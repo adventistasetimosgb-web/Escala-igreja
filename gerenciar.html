@@ -87,11 +87,30 @@ a.pri{display:inline-flex;align-items:center;border-radius:10px;padding:10px 16p
 .addr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}
 .addr input{border-style:dashed;border-color:var(--acc)}
 .vz{color:var(--mut);font-size:14px;padding:8px 0}
-@media(max-width:780px){
+.cultos{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.cultos button{flex:none;min-width:74px;border:2px solid var(--line);background:#fff;color:var(--ink);line-height:1.15;padding:6px 10px}
+.cultos button small{display:block;font-size:11px;color:var(--mut);font-weight:600}
+.cultos button[aria-pressed=true]{border-color:var(--gold);background:#fffaf0}
+.arte{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+#arteImg{width:100%;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:block;background:#0b1a44;aspect-ratio:4/5}
+.bt2{display:flex;gap:8px;margin-top:10px}.bt2 button{flex:1}
+.ok2{background:#1f9d55;color:#fff}
+.ad h3{margin:12px 0 6px;font-size:13px;color:var(--mut);letter-spacing:1px}
+.ad h3:first-child{margin-top:0}
+.ad .qd{color:var(--mut);font-size:12px;font-weight:600;margin:-2px 0 6px}
+.ad .ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px;position:relative}
+.ad .ln button{min-height:40px;width:42px;padding:0;background:transparent;color:var(--red);border:2px solid var(--red)}
+.ad .add{border:2px dashed var(--line);background:transparent;width:100%;min-height:38px;font-size:13px}
+.ad .chk{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:14px;font-weight:600;cursor:pointer}
+.ad .chk input{width:20px;height:20px;min-height:0;margin-top:1px}
+.sugg{position:absolute;left:0;right:48px;top:100%;z-index:20;background:#fff;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.3);display:grid;overflow:hidden;margin-top:2px}
+.sugg[hidden]{display:none}
+.sugg button{min-height:40px;width:auto!important;border:0!important;border-top:1px solid #e3e6ee!important;border-radius:0;color:var(--ink)!important;text-align:left;padding:6px 12px!important;font-weight:700}
+@media(max-width:780px){.arte{grid-template-columns:1fr}
   .wrap{grid-template-columns:1fr}
   aside{flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px;gap:6px;position:sticky;top:0;z-index:5}
   .logo{margin:0;flex:1}.sair{margin:0}.sair span{display:none}
-  aside nav{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+  aside nav{grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
   aside nav button{text-align:center;font-size:12px;padding:6px 4px}
   main{padding:16px 12px}
   .esc,.mem{grid-template-columns:1fr}
@@ -120,6 +139,7 @@ a.pri{display:inline-flex;align-items:center;border-radius:10px;padding:10px 16p
     <button data-s="senhas">🔑 Senhas</button>
     <button data-s="escalas">📅 Escalas</button>
     <button data-s="membros">👥 Nomes</button>
+    <button data-s="arte">✨ Arte do dia</button>
   </nav>
   <div class="sair"><span>Entrou como <b>gerente</b></span><button id="gSair">Sair</button></div>
 </aside>
@@ -153,6 +173,18 @@ a.pri{display:inline-flex;align-items:center;border-radius:10px;padding:10px 16p
     <div class="card"><div class="esc" id="escalas"></div><div id="repetidos" style="margin-top:14px"></div>
       <a class="pri" href="./" target="_blank" rel="noopener">Abrir o app para ajudar →</a>
       <p class="sub" style="margin:8px 0 0">No app deste aparelho você já entra como gerente e pode mexer nas duas escalas.</p></div>
+  </section>
+
+  <!-- ARTE DO DIA -->
+  <section class="sec" id="s-arte" hidden>
+    <h1>Arte do dia</h1>
+    <p class="sub">Escolha o culto. O app pega sozinho quem prega e quem canta, da escala mais atual de cada um.</p>
+    <div class="card"><div class="cultos" id="cultos"></div></div>
+    <div class="arte">
+      <div class="card" id="arteDados"></div>
+      <div><img id="arteImg" alt="Arte do dia"><div class="bt2"><button class="gold" id="arteBaixar">⬇ Baixar</button><button class="ok2" id="arteEnviar" hidden>Enviar pelo WhatsApp</button></div><div class="msg" id="arteMsg"></div></div>
+    </div>
+    <canvas id="arteCv" width="1080" height="1350" hidden></canvas>
   </section>
 
   <!-- NOMES -->
@@ -283,7 +315,7 @@ const ed={louvor:-1,pregacao:-1};
 async function salvarNomes(m,lista,velho,novo){
   const {F,db,auth}=fb,ref=F.doc(db,'escalas',m);msg('mMsg-'+m,'Salvando…',true);
   try{const s=await F.getDoc(ref);let o={};try{o=s.exists()?JSON.parse(s.data().json):{}}catch(e){}
-    o.membros=lista;if(velho&&novo){[o.itens||[],(o.sem&&o.sem.itens)||[]].forEach(a=>a.forEach(it=>{it.nomes=(it.nomes||[]).map(n=>n===velho?novo:n)}))}
+    o.membros=lista;if(velho&&novo&&o.meta&&o.meta[velho]){o.meta[novo]=o.meta[velho];delete o.meta[velho]}if(velho&&novo){[o.itens||[],(o.sem&&o.sem.itens)||[]].forEach(a=>a.forEach(it=>{it.nomes=(it.nomes||[]).map(n=>n===velho?novo:n)}))}
     await F.setDoc(ref,{json:JSON.stringify(o),atualizado:F.serverTimestamp(),por:auth.currentUser.email});msg('mMsg-'+m,`Salvo! ${lista.length} nomes.`,true)}
   catch(e){console.warn(e);msg('mMsg-'+m,'Não salvou. Confira a internet.')}}
 function desenharNomes(m){
@@ -303,13 +335,111 @@ function desenharNomes(m){
     inp.value='';salvarNomes(m,L.concat([v]));inp.focus()};
   inp.onkeydown=e=>{if(e.key==='Enter')add()};document.querySelector(`[data-add="${m}"]`).onclick=add});
 
+/* ---------- arte do dia ---------- */
+const SEMN=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const chaveD=x=>`${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+function dadosEscala(m){const d=escalas[m];try{return d?JSON.parse(d.json):null}catch(e){return null}}
+function porData(m){
+  const o=dadosEscala(m),mapa={};if(!o)return mapa;
+  (o.itens||[]).forEach(it=>{const x=new Date(o.ano,o.mes,+it.d);if(x.getDate()!==+it.d)return;mapa[chaveD(x)]={it,de:'mes',x}});
+  ((o.sem&&o.sem.itens)||[]).forEach(it=>{if(it.m==null||it.a==null)return;const x=new Date(it.a,it.m,+it.d);if(x.getDate()!==+it.d)return;mapa[chaveD(x)]={it,de:'sem',x}});
+  return mapa}
+let cultoSel=null,edArte=null,imgIgreja=null;
+(()=>{const i=new Image();i.onload=()=>{imgIgreja=i;desenharArte()};i.src=IGREJA_SRC})();
+function cultos(){
+  const L=porData('louvor'),P=porData('pregacao'),hoje=new Date();hoje.setHours(0,0,0,0);
+  const ks=new Set([...Object.keys(L),...Object.keys(P)]);
+  return [...ks].map(k=>(L[k]||P[k]).x).filter(x=>x>=hoje).sort((a,b)=>a-b).slice(0,10)}
+function montarCultos(){
+  const box=$('cultos'),l=cultos(),hoje=chaveD(new Date());box.textContent='';
+  if(!l.length){box.textContent='Nenhum culto pela frente nas escalas.';$('arteDados').textContent='';return}
+  if(!cultoSel||!l.some(x=>chaveD(x)===cultoSel))cultoSel=chaveD(l[0]);
+  l.forEach(x=>{const b=document.createElement('button'),k=chaveD(x);b.setAttribute('aria-pressed',k===cultoSel);
+    b.append(SEMN[x.getDay()].slice(0,3)+' '+x.getDate());const sm=document.createElement('small');sm.textContent=k===hoje?'hoje':`${x.getDate()}/${x.getMonth()+1}`;b.appendChild(sm);
+    b.onclick=()=>{cultoSel=k;edArte=null;montarCultos()};box.appendChild(b)});
+  montarDados()}
+function dadosCulto(){
+  const L=porData('louvor')[cultoSel],P=porData('pregacao')[cultoSel];
+  const x=(L||P).x;
+  if(!edArte)edArte={preg:P?P.it.nomes.filter(Boolean).slice():[],tema:P?(P.it.o||''):'',louv:L?L.it.nomes.filter(Boolean).slice():[],salvarEscala:false};
+  return{x,L,P}}
+function linhaNome(lista,i,todos,depois){
+  const ln=document.createElement('div');ln.className='ln';const inp=document.createElement('input');inp.value=lista[i];inp.autocomplete='off';inp.setAttribute('autocapitalize','words');
+  const sg=document.createElement('div');sg.className='sugg';sg.hidden=true;
+  const mostra=()=>{const t=norm(inp.value);sg.textContent='';const l=t?todos.filter(n=>{const v=norm(n);return v!==t&&(v.startsWith(t)||v.split(' ').some(p=>p.startsWith(t)))}).slice(0,4):[];
+    l.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onpointerdown=e=>{e.preventDefault();inp.value=n;lista[i]=n;sg.hidden=true;depois()};sg.appendChild(b)});sg.hidden=!l.length};
+  inp.oninput=()=>{lista[i]=inp.value;mostra();desenharArte()};inp.onblur=()=>setTimeout(()=>sg.hidden=true,150);
+  const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Tirar');x.onclick=()=>{lista.splice(i,1);depois()};
+  ln.append(inp,x,sg);return ln}
+function montarDados(){
+  const box=$('arteDados');box.textContent='';box.className='card ad';const {L,P}=dadosCulto();
+  const h=(t)=>{const e=document.createElement('h3');e.textContent=t;box.appendChild(e)};
+  const quando=(d)=>{const p=document.createElement('div');p.className='qd';const t=d&&d.atualizado&&d.atualizado.toDate?d.atualizado.toDate():null;
+    p.textContent=t?`escala atualizada em ${dois(t.getDate())}/${dois(t.getMonth()+1)} às ${dois(t.getHours())}:${dois(t.getMinutes())}`:'sem escala para este dia';box.appendChild(p)};
+  const lista=(arr,todos)=>{arr.forEach((_,i)=>box.appendChild(linhaNome(arr,i,todos,()=>{montarDados();desenharArte()})));
+    const a=document.createElement('button');a.className='add';a.textContent='+ Nome';a.onclick=()=>{arr.push('');montarDados();const ins=box.querySelectorAll('.ln input');ins[ins.length-1]?.focus()};box.appendChild(a)};
+  h('PREGAÇÃO');quando(P?escalas.pregacao:null);lista(edArte.preg,nomesDe('pregacao'));
+  h('TEMA (opcional)');const tm=document.createElement('input');tm.value=edArte.tema;tm.placeholder='Ex.: Mordomia';tm.oninput=()=>{edArte.tema=tm.value;desenharArte()};box.appendChild(tm);
+  h('LOUVOR');quando(L?escalas.louvor:null);lista(edArte.louv,nomesDe('louvor'));
+  const ck=document.createElement('label');ck.className='chk';const cb=document.createElement('input');cb.type='checkbox';cb.checked=edArte.salvarEscala;cb.onchange=()=>edArte.salvarEscala=cb.checked;
+  ck.append(cb,'Trocar também na escala (o responsável vê a troca no app dele)');box.appendChild(ck);
+  const sv=document.createElement('button');sv.className='pri';sv.style.cssText='width:100%;margin-top:8px';sv.textContent='Salvar troca na escala';sv.onclick=salvarNaEscala;box.appendChild(sv);
+  desenharArte()}
+async function salvarNaEscala(){
+  if(!edArte.salvarEscala){msg('arteMsg','Marque “Trocar também na escala” para salvar na escala. Sem marcar, a troca fica só na arte.');return}
+  const {F,db,auth}=fb;msg('arteMsg','Salvando…',true);
+  try{for(const [m,nomes,tema] of [['pregacao',edArte.preg,edArte.tema],['louvor',edArte.louv,null]]){
+      const ref=F.doc(db,'escalas',m),s=await F.getDoc(ref);if(!s.exists())continue;const o=JSON.parse(s.data().json);
+      const [a,mm,d]=cultoSel.split('-').map(Number);let it=null;
+      it=((o.sem&&o.sem.itens)||[]).find(i=>i.a===a&&i.m===mm&&+i.d===d)||(o.ano===a&&o.mes===mm?(o.itens||[]).find(i=>+i.d===d):null);
+      if(!it)continue;it.nomes=nomes.map(n=>n.trim()).filter(Boolean);if(tema!=null)it.o=tema;
+      await F.setDoc(ref,{json:JSON.stringify(o),atualizado:F.serverTimestamp(),por:auth.currentUser.email})}
+    msg('arteMsg','Troca salva na escala!',true)}
+  catch(e){console.warn(e);msg('arteMsg','Não salvou. Confira a internet.')}}
+let artTm=0;
+function desenharArte(){clearTimeout(artTm);artTm=setTimeout(desenharArte0,120)}
+function caberG(c,txt,maxW,big,min,peso){let s=big;for(;s>min;s-=2){c.font=`${peso} ${s}px Montserrat`;if(c.measureText(txt).width<=maxW)break}return s}
+function quebra(c,partes,sep,maxW,big,min,peso,maxL){
+  for(let s=big;s>=min;s-=2){c.font=`${peso} ${s}px Montserrat`;for(let n=1;n<=maxL;n++){const k=Math.ceil(partes.length/n),L=[];for(let i=0;i<partes.length;i+=k)L.push(partes.slice(i,i+k).join(sep));if(L.every(l=>c.measureText(l).width<=maxW))return{s,L}}}
+  c.font=`${peso} ${min}px Montserrat`;return{s:min,L:[partes.join(sep)]}}
+function desenharArte0(){
+  if(!cultoSel||!edArte||$('s-arte').hidden)return;
+  const cv=$('arteCv'),c=cv.getContext('2d'),W=1080,H=1350,[a,m,d]=cultoSel.split('-').map(Number),x=new Date(a,m,d);
+  const rr=(X,Y,w,h,r)=>{c.beginPath();c.roundRect(X,Y,w,h,r)};
+  c.clearRect(0,0,W,H);c.fillStyle='#0b1a44';c.fillRect(0,0,W,H);
+  if(imgIgreja){const s=Math.max(W/imgIgreja.width,640/imgIgreja.height),w=imgIgreja.width*s,h=imgIgreja.height*s;c.drawImage(imgIgreja,(W-w)/2,0,w,h)}
+  const gr=c.createLinearGradient(0,420,0,700);gr.addColorStop(0,'rgba(11,26,68,0)');gr.addColorStop(1,'#0b1a44');c.fillStyle=gr;c.fillRect(0,420,W,300);
+  const g2=c.createLinearGradient(0,700,0,H);g2.addColorStop(0,'#0b1a44');g2.addColorStop(1,'#061133');c.fillStyle=g2;c.fillRect(0,700,W,H-700);
+  c.textAlign='center';
+  const hoje=chaveD(new Date())===cultoSel,tag=hoje?'HOJE NO CULTO':'PRÓXIMO CULTO';
+  c.font='900 38px Montserrat';const tw=c.measureText(tag).width+70;c.fillStyle='#f2b632';rr((W-tw)/2,555,tw,66,33);c.fill();c.fillStyle='#1a1300';c.fillText(tag,W/2,601);
+  const dt=`${SEMN[x.getDay()]}, ${x.getDate()} de ${MESES[x.getMonth()]}`;c.fillStyle='#fff';c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=12;
+  const fs=caberG(c,dt,980,70,40,'900');c.font=`900 ${fs}px Montserrat`;c.fillText(dt,W/2,700);c.shadowBlur=0;
+  const caixa=(y,h,rot,nomes,extra)=>{
+    c.fillStyle='rgba(255,255,255,.08)';rr(70,y,W-140,h,30);c.fill();c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=3;rr(70,y,W-140,h,30);c.stroke();
+    c.fillStyle='#ffd36b';c.font='800 28px Montserrat';c.fillText(rot.split('').join(String.fromCharCode(8202)),W/2,y+58);
+    const ps=nomes.map(n=>n.trim().toUpperCase()).filter(Boolean);
+    if(!ps.length){c.fillStyle='rgba(255,255,255,.5)';c.font='600 34px Montserrat';c.fillText('—',W/2,y+h/2+40);return}
+    const q=quebra(c,ps,'  •  ',W-220,64,30,'900',extra?2:3),lh=q.s*1.15,tot=q.L.length*lh+(extra?52:0);
+    let yy=y+70+(h-70-tot)/2+q.s*.85;c.fillStyle='#fff';c.font=`900 ${q.s}px Montserrat`;q.L.forEach(l=>{c.fillText(l,W/2,yy);yy+=lh});
+    if(extra){c.fillStyle='rgba(255,255,255,.85)';const s2=caberG(c,extra,W-220,34,22,'600');c.font=`600 ${s2}px Montserrat`;c.fillText(extra,W/2,yy+12)}};
+  const tema=edArte.tema.trim();
+  caixa(760,250,'PREGAÇÃO',edArte.preg,tema?(tema.toLowerCase().startsWith('tema')?tema:'Tema: '+tema):'');
+  caixa(1035,250,'LOUVOR',edArte.louv,'');
+  cv.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b);const im=$('arteImg');if(im.dataset.u)URL.revokeObjectURL(im.dataset.u);im.dataset.u=u;im.src=u},'image/png')}
+const nomeArq=()=>`arte-do-dia-${cultoSel}.png`;
+$('arteBaixar').onclick=()=>{desenharArte0();$('arteCv').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nomeArq();document.body.appendChild(a);a.click();a.remove();msg('arteMsg','Imagem baixada!',true)},'image/png')};
+try{if(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'t.png',{type:'image/png'})]}))$('arteEnviar').hidden=false}catch(e){}
+$('arteEnviar').onclick=()=>{desenharArte0();$('arteCv').toBlob(async b=>{try{await navigator.share({files:[new File([b],nomeArq(),{type:'image/png'})],title:'Culto'})}catch(e){}},'image/png')};
+document.querySelector('aside nav button[data-s=arte]').addEventListener('click',()=>{edArte=null;montarCultos()});
+
 /* ---------- entrar ---------- */
 let ouvindo=false;
 function ouvir(){if(ouvindo)return;ouvindo=true;const {F,db}=fb;
   F.onSnapshot(F.collection(db,'fundos'),s=>{let c=null;custom=[];s.forEach(d=>{if(d.id==='_config')c=d.data();else custom.push(Object.assign({id:d.id},d.data()))});cfg=c;desenharFundos()},e=>console.warn(e));
   ['louvor','pregacao'].forEach(m=>{
     F.onSnapshot(F.doc(db,'artes',m),s=>{artes[m]=s.exists()?s.data():null;desenharEscalas()},e=>console.warn(e));
-    F.onSnapshot(F.doc(db,'escalas',m),s=>{escalas[m]=s.exists()?s.data():null;desenharNomes(m)},e=>console.warn(e))});
+    F.onSnapshot(F.doc(db,'escalas',m),s=>{escalas[m]=s.exists()?s.data():null;desenharNomes(m);if(!$('s-arte').hidden&&!document.activeElement.closest('#arteDados')){edArte=null;montarCultos()}},e=>console.warn(e))});
   F.getDoc(F.doc(db,'privado','senhas')).then(s=>{senhas=s.exists()?s.data():{};desenharSenhas()}).catch(()=>desenharSenhas())}
 function mostrar(logado){$('tLogin').hidden=logado;$('tApp').hidden=!logado;if(logado){ouvir();desenharFundos();desenharEscalas()}}
 $('gSenha').onkeydown=e=>{if(e.key==='Enter')$('gEntrar').click()};

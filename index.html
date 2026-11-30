@@ -193,6 +193,28 @@ body.semSenha .abas{display:none}
 .mem .x.conf{width:auto;padding:4px 10px;font-size:12px}
 .mem.editando input{flex:1;min-height:42px}
 .mem .okb{background:#1f9d55;color:#fff;min-height:40px;width:48px;padding:0;font-size:18px}
+#listaMem .mem{display:block;padding:8px 0}
+.mem .mlin{display:flex;align-items:center;gap:6px}
+.mem .mlin span{flex:1;font-weight:700;font-size:16px;min-width:0;overflow-wrap:anywhere}
+.mem.star .mlin span,.mem.dest .mlin span{color:inherit}
+.mem .tg{font-style:normal;font-size:10px;font-weight:800;background:#f2b632;color:#1a1300;border-radius:20px;padding:2px 7px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.mem .tg2{font-style:normal;font-size:10px;font-weight:800;border:1.5px solid #d9a21b;color:#b98510;border-radius:20px;padding:1px 7px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.mem .stb{width:42px;min-height:38px;padding:0;font-size:17px;background:var(--bg);border:2px solid var(--line);filter:grayscale(1);opacity:.6}
+.mem .stb[aria-pressed=true]{background:#f2b632;border-color:#f2b632;filter:none;opacity:1}
+.mem .dsb{min-height:38px;padding:0 9px;font-size:12px;background:var(--bg);border:2px solid var(--line);color:var(--mut)}
+.mem .dsb[aria-pressed=true]{border-color:#d9a21b;color:#b98510;background:rgba(217,162,27,.12)}
+.mem .chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.mem .chips small{font-size:12px;color:var(--mut);font-weight:700}
+.mem .chips button{min-height:32px;padding:2px 12px;font-size:12px;border-radius:20px;background:transparent;border:2px solid var(--line);color:var(--mut)}
+.mem .chips button[aria-pressed=true]{background:#1565c0;border-color:#1565c0;color:#fff}
+.dica{background:#fff4d6;color:#4a3500;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;font-weight:600;display:grid;gap:8px}
+.dica button{justify-self:end;min-height:36px;padding:4px 14px;font-size:13px;background:#4a3500;color:#fff}
+.nome .sug{position:absolute;left:0;right:0;top:100%;z-index:20;margin-top:4px;background:#fff;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.35);overflow:hidden;display:grid}
+.nome .sug[hidden]{display:none}
+.nome .sug button{position:static;width:auto;min-height:42px;background:#fff;color:#141a33;text-align:left;padding:8px 12px;font-size:15px;font-weight:700;border-top:1px solid #e3e6ee;border-radius:0}
+.nome .sug button:first-child{border-top:0}
+.nome.ap input{border-color:#f2b632}
+.nome.ap::after{content:"⭐";position:absolute;right:38px;top:12px;font-size:13px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -306,7 +328,7 @@ body.semSenha .abas{display:none}
     <label class="t" for="rodape">Frase do rodapé</label><input id="rodape">
   </details>
 </section>
-<datalist id="dl"></datalist>
+
 
 <!-- JANELA DE SENHA -->
 <div class="modal" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="loginT"><div class="cx">
@@ -382,6 +404,10 @@ function rotuloSemana(){
   return `${a.getDate()}/${a.getMonth()+1} A ${b.getDate()}/${b.getMonth()+1}`}
 const rotuloPeriodo=()=>modoSem()?'SEMANA DE '+rotuloSemana():(MESES[st.mes]+' '+st.ano).toUpperCase();
 const rotuloCurto=()=>modoSem()?'SEMANA '+rotuloSemana().replace(' DE ',' '):MESES[st.mes].toUpperCase();
+const META=()=>{if(!st.meta||typeof st.meta!=='object')st.meta={};return st.meta};
+const mt=n=>META()[n]||{};
+const setMt=(n,k,v)=>{const m=META();m[n]=Object.assign({},m[n]||{},{[k]:v})};
+const prefere=(n,wd)=>{const d=mt(n).dias;return !Array.isArray(d)||!d.length||d.includes(wd)};
 const qtdDe=wd=>{const q=(st.qtdDia||{})[wd];return q>0?q:(st.qtd||2)};
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 let igrejaImg=null;loadImg(IGREJA_SRC).then(i=>{igrejaImg=i;agendar()});
@@ -391,11 +417,18 @@ function gerar(){
   let datas=[];
   if(modoSem())datas=diasSem().filter(x=>st.dias.includes(x.getDay()));
   else{const fim=new Date(st.ano,st.mes+1,0).getDate();for(let d=1;d<=fim;d++){const x=new Date(st.ano,st.mes,d);if(st.dias.includes(x.getDay()))datas.push(x)}}
-  const M=[...new Set(st.membros.map(m=>m.trim()).filter(Boolean))],uso={};M.forEach(m=>uso[m]=0);
-  let ant=[];
+  const M=[...new Set(st.membros.map(m=>m.trim()).filter(Boolean))],uso={},usoAp={};M.forEach(m=>{uso[m]=0;usoAp[m]=0});
+  const louvor=R.modo==='louvor';let ant=[];
+  const escolher=(pool,q,wd,extra)=>{
+    const bons=pool.filter(m=>prefere(m,wd)),base=bons.length>=q?bons:pool;
+    return base.map(m=>({m,k:(extra?extra[m]*10:0)+uso[m]*10+(ant.includes(m)&&pool.length>=q*2?5:0)+(prefere(m,wd)?0:8)+Math.random()}))
+      .sort((a,b)=>a.k-b.k).slice(0,q).map(o=>o.m)};
   setIT(datas.map(x=>{
-    const q=Math.min(qtdDe(x.getDay()),M.length);
-    const ord=M.map(m=>({m,k:uso[m]*10+(ant.includes(m)&&M.length>=q*2?5:0)+Math.random()})).sort((a,b)=>a.k-b.k).slice(0,q).map(o=>o.m);
+    const wd=x.getDay(),q=Math.min(qtdDe(wd),M.length);let ord=[];
+    const estrelas=louvor?M.filter(m=>mt(m).star):[];
+    if(louvor&&estrelas.length&&q>0){const ap=escolher(estrelas,1,wd,usoAp)[0];usoAp[ap]++;ord=[ap];
+      ord=ord.concat(escolher(M.filter(m=>m!==ap),q-1,wd))}
+    else ord=escolher(M,q,wd);
     ord.forEach(m=>uso[m]++);ant=ord;
     return modoSem()?{d:x.getDate(),m:x.getMonth(),a:x.getFullYear(),nomes:ord,o:''}:{d:x.getDate(),nomes:ord,o:''}}));
   return datas.length;
@@ -448,7 +481,18 @@ function nomesTxt(it,x0,x1,y,ch,cols,ink,nota){
   let yy=y+(ch-tot)/2+nm.s*.85;c.fillStyle=ink;c.font=`800 ${nm.s}px Montserrat`;
   nm.L.forEach(l=>{c.fillText(l,tx,yy);yy+=lh});
   if(temNota){yy=yy-lh+nm.s*.25+2+nt.s*.9;c.fillStyle=nota;c.font=`600 ${nt.s}px Montserrat`;nt.L.forEach(l=>{c.fillText(l,tx,yy);yy+=ntl})}}
+const ehPastor=it=>R.modo==='pregacao'&&it.nomes.some(n=>{const v=norm(n);return v&&Object.keys(META()).some(k=>META()[k].dest&&norm(k)===v)});
 function cartao(it,x,y,cw,ch,cols,T,borda){
+  cartao0(it,x,y,cw,ch,cols,T,borda);
+  if(!ehPastor(it))return;
+  const tipo=st.destPastor||'borda',ouro='#d9a21b',F=formaAtual(),r=F==='pilula'?ch/2:F==='contorno'?16:F==='ticket'?12:Math.min(22,ch*.2);
+  if(tipo==='borda'||tipo==='ambos'){c.save();c.strokeStyle=ouro;c.lineWidth=4;rr(x-3,y-3,cw+6,ch+6,r+3);c.stroke();c.restore()}
+  if(tipo==='selo'||tipo==='ambos'){const R2=Math.max(13,ch*.15),cx=x+cw-R2*.35,cy=y+R2*.35;
+    c.save();c.shadowColor='rgba(0,0,0,.3)';c.shadowBlur=6;c.fillStyle=ouro;c.beginPath();c.arc(cx,cy,R2,0,Math.PI*2);c.fill();c.shadowBlur=0;
+    c.fillStyle='#fff';const w=R2*.22,h=R2*1.15;c.fillRect(cx-w/2,cy-h/2,w,h);c.fillRect(cx-h*.36,cy-h*.2,h*.72,w);c.restore()}
+  if(tipo==='texto'){c.save();c.fillStyle=ouro;const fs=Math.max(11,Math.round(ch*.13));c.font=`700 ${fs}px Montserrat`;c.textAlign='right';c.fillText('MENSAGEM DO PASTOR',x+cw-12,y+ch-8);c.restore()}
+}
+function cartao0(it,x,y,cw,ch,cols,T,borda){
   const S=estiloCaixa(T),F=formaAtual(),claro=temaId()==='igreja';
   const sombra=on=>{c.shadowColor='rgba(0,0,0,.28)';c.shadowBlur=on&&!S.semSombra?14:0;c.shadowOffsetY=on&&!S.semSombra?5:0};
   const contorno=()=>{if(S.borda||borda){c.strokeStyle=S.borda||borda;c.lineWidth=2;c.stroke()}};
@@ -569,24 +613,49 @@ $('irImg').onclick=()=>ir('imagem');
 /* botão que pede segundo toque para confirmar */
 function doisToques(btn,txt,acao){btn.textContent=txt;let t=0;btn.onclick=()=>{if(btn.classList.contains('conf')){clearTimeout(t);btn.classList.remove('conf');btn.textContent=txt;acao();return}btn.classList.add('conf');btn.textContent='Toque de novo para confirmar';t=setTimeout(()=>{btn.classList.remove('conf');btn.textContent=txt},4000)}}
 
+/* ---------- dicas de primeira vez ---------- */
+function dica(id,txt,onde,antes){
+  let vista=false;try{vista=localStorage.getItem(KEY+'-dica-'+id)==='1'}catch(e){}
+  const velho=document.getElementById('dica-'+id);if(velho)velho.remove();
+  if(vista||!onde)return;
+  const d=document.createElement('div');d.className='dica';d.id='dica-'+id;const p=document.createElement('div');p.textContent='💡 '+txt;
+  const b=document.createElement('button');b.textContent='Entendi';b.onclick=()=>{try{localStorage.setItem(KEY+'-dica-'+id,'1')}catch(e){}d.remove()};
+  d.append(p,b);antes?onde.parentNode.insertBefore(d,onde):onde.appendChild(d)}
+
 /* ---------- membros ---------- */
 let editando=-1;
+const diasCulto=()=>{const l=DIAS.filter(([v])=>st.dias.includes(v));return l.length?l:DIAS.filter(([v])=>[4,6,0].includes(v))};
+const curto={3:'Qua',4:'Qui',5:'Sex',6:'Sáb',0:'Dom'};
 function membros(){
-  const L=$('listaMem');L.innerHTML='';
-  $('dl').innerHTML='';st.membros.forEach(m=>{const o=document.createElement('option');o.value=m;$('dl').appendChild(o)});
+  const L=$('listaMem');L.innerHTML='';const louvor=R.modo==='louvor';
+  dica(louvor?'mem-l':'mem-p',louvor?'⭐ = quem apresenta o culto (o app coloca 1 por dia). Qui / Sáb / Dom = dias que a pessoa prefere; sem marcar vale qualquer dia.':'“Destaque” = a caixinha sai com borda dourada na escala (ex.: o pastor). Qui / Sáb / Dom = dias que prefere pregar; sem marcar vale qualquer dia.',L.parentNode,true);
   if(!st.membros.length){L.innerHTML='<div class="vazio">Ninguém cadastrado ainda.</div>';return}
-  st.membros.forEach((m,i)=>{const r=document.createElement('div');r.className='mem';
+  st.membros.forEach((m,i)=>{const r=document.createElement('div');r.className='mem';const M=mt(m);
     if(editando===i){r.classList.add('editando');const inp=document.createElement('input');inp.value=m;inp.setAttribute('aria-label','Editar nome');
       const ok=document.createElement('button');ok.className='okb';ok.textContent='✓';ok.setAttribute('aria-label','Salvar nome');
-      const fim=()=>{const v=inp.value.trim();if(v&&!st.membros.some((x,k)=>k!==i&&x.toLowerCase()===v.toLowerCase())){const velho=st.membros[i];st.membros[i]=v;
-          [st.itens,(st.sem&&st.sem.itens)||[]].forEach(a=>a.forEach(it=>{it.nomes=it.nomes.map(n=>n===velho?v:n)}));salvar();lista();agendar()}
+      const fim=()=>{const v=inp.value.trim();if(v&&v!==m&&!st.membros.some((x,k)=>k!==i&&x.toLowerCase()===v.toLowerCase())){st.membros[i]=v;
+          if(META()[m]){META()[v]=META()[m];delete META()[m]}
+          [st.itens,(st.sem&&st.sem.itens)||[]].forEach(a=>a.forEach(it=>{it.nomes=it.nomes.map(n=>n===m?v:n)}));salvar();lista();agendar()}
         editando=-1;membros()};
       ok.onclick=fim;inp.onkeydown=e=>{if(e.key==='Enter')fim();if(e.key==='Escape'){editando=-1;membros()}};
-      r.append(inp,ok);L.appendChild(r);setTimeout(()=>{inp.focus();inp.select()},0);return}
+      const lin=document.createElement('div');lin.className='mlin';lin.append(inp,ok);r.appendChild(lin);L.appendChild(r);setTimeout(()=>{inp.focus();inp.select()},0);return}
+    const lin=document.createElement('div');lin.className='mlin';
     const s=document.createElement('span');s.textContent=m;
+    if(louvor&&M.star){r.classList.add('star');const t=document.createElement('i');t.className='tg';t.textContent='apresenta';s.appendChild(t)}
+    if(!louvor&&M.dest){r.classList.add('dest');const t=document.createElement('i');t.className='tg2';t.textContent='destaque';s.appendChild(t)}
+    lin.appendChild(s);
+    if(louvor){const b=document.createElement('button');b.className='stb';b.textContent='⭐';b.setAttribute('aria-pressed',!!M.star);b.setAttribute('aria-label',(M.star?'Tirar ':'Marcar ')+m+' como quem apresenta');
+      b.onclick=()=>{setMt(m,'star',!M.star);salvar();membros()};lin.appendChild(b)}
+    else{const b=document.createElement('button');b.className='dsb';b.textContent='Destaque';b.setAttribute('aria-pressed',!!M.dest);b.setAttribute('aria-label',(M.dest?'Tirar destaque de ':'Destacar ')+m);
+      b.onclick=()=>{setMt(m,'dest',!M.dest);salvar();membros();agendar()};lin.appendChild(b)}
     const ed=document.createElement('button');ed.className='edb';ed.textContent='✏️';ed.setAttribute('aria-label','Editar '+m);ed.onclick=()=>{editando=i;membros()};
-    const x=document.createElement('button');x.className='x';doisToques(x,'×',()=>{st.membros.splice(i,1);editando=-1;salvar();membros()});x.setAttribute('aria-label','Remover '+m);
-    r.append(s,ed,x);L.appendChild(r)});
+    const x=document.createElement('button');x.className='x';doisToques(x,'×',()=>{st.membros.splice(i,1);delete META()[m];editando=-1;salvar();membros()});x.setAttribute('aria-label','Remover '+m);
+    lin.append(ed,x);
+    const ch=document.createElement('div');ch.className='chips';const lb=document.createElement('small');lb.textContent=louvor?'Prefere:':'Prefere pregar:';ch.appendChild(lb);
+    const dd=Array.isArray(M.dias)?M.dias:[];
+    diasCulto().forEach(([v])=>{const b=document.createElement('button');b.textContent=curto[v];b.setAttribute('aria-pressed',dd.includes(v));
+      b.onclick=()=>{setMt(m,'dias',dd.includes(v)?dd.filter(z=>z!==v):dd.concat([v]));salvar();membros()};ch.appendChild(b)});
+    r.append(lin,ch);L.appendChild(r)});
 }
 function addMem(nome){nome=nome.trim();if(!nome)return false;if(st.membros.some(m=>m.toLowerCase()===nome.toLowerCase()))return false;st.membros.push(nome);return true}
 $('addMem').onclick=()=>{if(addMem($('novoMem').value)){salvar();membros();$('listaMem').lastElementChild?.scrollIntoView({block:'nearest'})}$('novoMem').value='';$('novoMem').focus()};
@@ -597,11 +666,24 @@ $('addVarios').onclick=()=>{$('varios').value.split('\n').forEach(addMem);$('var
 $('mes').innerHTML=MESES.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
 $('mes').onchange=()=>{st.mes=+$('mes').value;salvar();lista();agendar()};
 $('ano').oninput=()=>{st.ano=+$('ano').value||2026;salvar();lista();agendar()};
+function sugestoes(inp,lista,escolheu){
+  const box=document.createElement('div');box.className='sug';box.hidden=true;
+  const mostrar=()=>{const t=norm(inp.value);box.textContent='';if(!t){box.hidden=true;return}
+    const l=lista().filter(n=>{const v=norm(n);return v!==t&&(v.startsWith(t)||v.split(' ').some(p=>p.startsWith(t)))}).slice(0,4);
+    if(!l.length){box.hidden=true;return}
+    l.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;
+      b.onpointerdown=e=>{e.preventDefault();inp.value=n;box.hidden=true;escolheu(n)};b.onclick=()=>{inp.value=n;box.hidden=true;escolheu(n)};box.appendChild(b)});
+    box.hidden=false};
+  inp.addEventListener('input',mostrar);inp.addEventListener('blur',()=>setTimeout(()=>box.hidden=true,150));
+  return box}
 function caixaNome(it,j,foco){
-  const w=document.createElement('div');w.className='nome';const i=document.createElement('input');i.value=it.nomes[j]||'';i.placeholder='Nome';i.setAttribute('list','dl');i.autocomplete='off';i.setAttribute('aria-label','Nome '+(j+1));
-  i.oninput=()=>{it.nomes[j]=i.value;salvar();agendar();atualizarAvisos()};
+  const w=document.createElement('div');w.className='nome';const i=document.createElement('input');i.value=it.nomes[j]||'';i.placeholder='Nome';i.autocomplete='off';i.setAttribute('autocapitalize','words');i.setAttribute('aria-label','Nome '+(j+1));
+  const pega=v=>{it.nomes[j]=v;salvar();agendar();atualizarAvisos()};
+  i.oninput=()=>pega(i.value);
   const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Tirar este nome');x.onclick=()=>{it.nomes.splice(j,1);salvar();lista();agendar()};
-  w.append(i,x);if(foco)setTimeout(()=>i.focus(),0);return w}
+  const sg=sugestoes(i,()=>st.membros,v=>{pega(v);i.blur()});
+  if(R.modo==='louvor'&&mt(it.nomes[j]).star){w.classList.add('ap')}
+  w.append(i,x,sg);if(foco)setTimeout(()=>i.focus(),0);return w}
 function lista(focoIdx){
   const L=$('lista');L.innerHTML='';
   const A=IT();
@@ -631,7 +713,7 @@ $('add').onclick=()=>{const A=IT(),nomes=R.modo==='pregacao'?['']:['',''];
 $('abrirAuto').onclick=()=>{$('auto').hidden=!$('auto').hidden};
 const DIAS=[[3,'Quarta'],[4,'Quinta'],[5,'Sexta'],[6,'Sábado'],[0,'Domingo']];
 function diasQ(){
-  const box=$('diasQ');box.textContent='';
+  const box=$('diasQ');box.textContent='';dica('auto','Marque os dias de culto e use − e + para dizer quantas pessoas em cada dia. Depois toque em Gerar.',box,true);
   DIAS.forEach(([v,n])=>{const on=st.dias.includes(v),r=document.createElement('div');r.className='dq'+(on?'':' off');
     const ck=document.createElement('button');ck.className='ck';ck.textContent=on?'✓':'';ck.setAttribute('aria-label',(on?'Desmarcar ':'Marcar ')+n);ck.setAttribute('aria-pressed',on);
     ck.onclick=()=>{st.dias=on?st.dias.filter(x=>x!==v):[...st.dias,v];salvar();diasQ()};
@@ -651,6 +733,7 @@ $('sim').onclick=()=>{const n=gerar();$('conf').classList.remove('on');salvar();
 
 /* ---------- mês inteiro / uma semana ---------- */
 function periodoUI(){
+  dica('periodo','Escolha “Mês inteiro” para a escala do mês ou “Uma semana” para fazer só a semana. Uma não apaga a outra.',$('periodo'),true);
   const sem=modoSem();document.querySelectorAll('#periodo button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='semana')===sem));
   $('boxMes').hidden=sem;$('boxSem').hidden=!sem;
   if(sem){const d=diasSem(),a=d[0],b=d[6];$('semTxt').textContent=`Semana de ${a.getDate()}/${a.getMonth()+1} a ${b.getDate()}/${b.getMonth()+1}`}}
