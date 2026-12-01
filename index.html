@@ -166,6 +166,34 @@ input[type=color]{height:46px;padding:4px}
 #verImg{width:100%;border-radius:12px}
 #verImg[hidden]{display:none}
 .aviso{background:#fff4d6;color:#4a3500;border-radius:12px;padding:10px;margin-top:10px;font-size:14px;font-weight:700;display:grid;gap:8px}
+body.digitando .verbar{display:none}
+.trocab{width:100%;background:none;border:1px dashed var(--line);color:var(--mut);font-size:15px;font-weight:700;min-height:46px;border-radius:12px;margin-bottom:14px}
+#trLista{display:grid;gap:6px;margin-bottom:8px}
+.trl{display:flex;gap:12px;align-items:center;background:#161b31;color:#e8ebf7;border-radius:10px;padding:10px 12px}
+.trl input{width:24px;height:24px;accent-color:#f2b632;flex:none}
+.trl span{display:grid}.trl small{color:#9aa3c4;font-size:14px}
+.troca{background:#e3f4d9;color:#1f4d12;border-radius:12px;padding:10px;margin-top:10px;font-size:15px;font-weight:700;display:grid;gap:8px}
+.troca .tbt{background:#2e7d32;color:#fff;min-height:46px;font-size:16px}
+.troca .tfe{background:none;color:#1f4d12;text-decoration:underline;font-size:14px;min-height:34px;font-weight:600}
+.cont summary{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:16px;cursor:pointer;list-style:none;min-height:30px}
+.cont summary::-webkit-details-marker{display:none}
+.cont summary small{font-weight:700;color:var(--mut);font-size:12px;margin-left:auto;text-align:right}
+.cont summary::after{content:'▾';color:var(--mut)}
+.cont[open] summary::after{content:'▴'}
+.cr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 28px;align-items:center;gap:10px;width:100%;background:none;color:var(--ink);border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 2px;text-align:left;font-size:16px;min-height:0}
+.cr:first-of-type{margin-top:8px}
+.cn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cn i{font-style:normal;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px;background:#fff4d6;color:#6b4a00}
+.zero .cn i{background:#fde2e2;color:#8a1c1c}
+.cb{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.cb span{display:block;height:100%;background:var(--acc);border-radius:6px}
+.alto .cb span{background:#e0a21a}
+.cr b{text-align:right}
+.cd{grid-column:1/-1;color:var(--mut);font-size:14px}
+.cvz{color:var(--mut);font-size:13px;margin:8px 0 0}
+.zap{background:#e5ddd5;border-radius:14px;padding:14px}
+.zapb{background:#fff;border-radius:10px;padding:5px;max-width:300px;margin-left:auto;display:grid}
+.zapb img{width:100%;border-radius:7px;display:block}
+.zapb small{justify-self:end;color:#667;font-size:11px;padding:3px 4px 0}
 .aviso button{background:var(--card);color:#1565c0;border:2px solid #1565c0;min-height:42px;font-size:14px}
 .data.conflito{border-color:#f2b632}
 body.semSenha .abas{display:none}
@@ -303,6 +331,8 @@ body.semSenha .abas{display:none}
   </div>
   <div id="lista"></div>
   <button class="big" id="add">+ Adicionar outra data</button>
+  <button class="trocab" id="trocaBtn" hidden></button>
+  <details class="box cont" id="contagem"></details>
   <div class="verbar"><button class="big gold" id="irImg">Ver como ficou a imagem →</button></div>
 </section>
 
@@ -349,6 +379,18 @@ body.semSenha .abas{display:none}
   <img id="verImg" alt="Última escala enviada">
   <div class="vazio" id="verVazio" hidden>Ainda não foi feita nenhuma escala por aqui.</div>
   <button class="big" id="verVoltar">← Voltar para a minha escala</button>
+</div></div>
+<!-- AVISO DE TROCA -->
+<div class="modal escuro" id="trocaM" hidden role="dialog" aria-modal="true" aria-labelledby="trT"><div class="vercx">
+  <div class="vertopo"><b id="trT">Aviso de troca</b><span></span><button id="trX">Fechar ✕</button></div>
+  <p class="verdata">Mudou depois que a escala foi enviada. Marque o que quer avisar:</p>
+  <div id="trLista"></div>
+  <div id="trPrev"><p class="verdata">Assim vai aparecer no grupo:</p>
+  <div class="zap"><div class="zapb"><img id="trImg" alt="Imagem do aviso de troca"><small id="trHora"></small></div></div></div>
+  <button class="big gold" id="trEnviar">📲 Enviar no WhatsApp</button>
+  <button class="big" id="trBaixar">⬇️ Baixar imagem</button>
+  <p class="verdata" id="trMsg" role="status"></p>
+  <button class="lnk" id="trFechar">Agora não</button>
 </div></div>
 <canvas id="cv" width="1080" height="1350" hidden></canvas>
 
@@ -628,6 +670,7 @@ const diasCulto=()=>{const l=DIAS.filter(([v])=>st.dias.includes(v));return l.le
 const curto={3:'Qua',4:'Qui',5:'Sex',6:'Sáb',0:'Dom'};
 function membros(){
   const L=$('listaMem');L.innerHTML='';const louvor=R.modo==='louvor';
+  ['mem-l','mem-p'].forEach(i=>document.getElementById('dica-'+i)?.remove());
   dica(louvor?'mem-l':'mem-p',louvor?'⭐ = quem apresenta o culto (o app coloca 1 por dia). Qui / Sáb / Dom = dias que a pessoa prefere; sem marcar vale qualquer dia.':'“Destaque” = a caixinha sai com borda dourada na escala (ex.: o pastor). Qui / Sáb / Dom = dias que prefere pregar; sem marcar vale qualquer dia.',L.parentNode,true);
   if(!st.membros.length){L.innerHTML='<div class="vazio">Ninguém cadastrado ainda.</div>';return}
   st.membros.forEach((m,i)=>{const r=document.createElement('div');r.className='mem';const M=mt(m);
@@ -874,7 +917,86 @@ function atualizarAvisos(){
     const av=document.createElement('div');av.className='aviso';const tx=document.createElement('div');
     tx.textContent=`⚠️ ${l.join(', ')} também ${l.length>1?'estão':'está'} na ${outro==='pregacao'?'pregação':'escala de louvor'} neste dia.`;
     const vb=document.createElement('button');vb.textContent=`👁️ Ver escala ${outro==='pregacao'?'da Pregação':'do Louvor'}`;vb.onclick=()=>abrirVer(outro);
-    av.append(tx,vb);box.appendChild(av)})}
+    av.append(tx,vb);box.appendChild(av)});
+  atualizarTrocas();contagem()}
+
+/* ---------- aviso de troca (compara com a última imagem enviada) ---------- */
+const DSEMF=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+function trocaDe(it){
+  const a=artes[R.modo];if(!a||!Array.isArray(a.datas)||!okIt(it))return null;
+  const x=dataIt(it),hj=new Date();hj.setHours(0,0,0,0);if(x<hj)return null;
+  const k=chave(x),o=a.datas.find(z=>`${z.a!=null?z.a:a.ano}-${z.m!=null?z.m:a.mes}-${z.d}`===k);if(!o)return null;
+  const velhos=(o.nomes||[]).map(z=>String(z).trim()).filter(Boolean),novos=it.nomes.map(z=>String(z).trim()).filter(Boolean);
+  const saiu=velhos.filter(v=>!novos.some(n=>norm(n)===norm(v))),entrou=novos.filter(n=>!velhos.some(v=>norm(v)===norm(n)));
+  if(!saiu.length&&!entrou.length)return null;
+  const sig=novos.map(norm).join('|');if(it.avTroca===sig)return null;
+  return {it,x,saiu,entrou,sig}}
+const trocas=()=>IT().map(trocaDe).filter(Boolean).sort((a,b)=>a.x-b.x);
+function atualizarTrocas(){const b=$('trocaBtn');if(!b)return;const n=trocas().length;b.hidden=!n;
+  if(n)b.textContent=`🔄 Avisar troca no grupo · ${n} ${n>1?'dias mudaram':'dia mudou'}`}
+const txtTroca=t=>`${t.saiu.join(', ')||'—'} → ${t.entrou.join(', ')||'ninguém'}`;
+function desenharTroca(L){
+  const k=document.createElement('canvas'),S=1080,Hh=330+L.length*190;k.width=S;k.height=Hh;const g=k.getContext('2d');
+  g.fillStyle='#101A44';g.fillRect(0,0,S,Hh);g.fillStyle='#F2B632';g.fillRect(S/2-60,Hh-40,120,6);
+  g.textAlign='center';g.fillStyle='#C9D1EA';g.font='600 40px Montserrat, Arial';
+  g.fillText(R.modo==='louvor'?'Troca na escala de louvor':'Troca na escala de pregação',S/2,130);
+  let y=270;
+  L.forEach(t=>{g.fillStyle='#F5F3EC';g.font='800 52px Montserrat, Arial';g.fillText(`${DSEMF[t.x.getDay()]}, ${t.x.getDate()} de ${MESES[t.x.getMonth()].toLowerCase()}`,S/2,y,S-120);
+    const a=t.saiu.join(', ')||'—',b=t.entrou.join(', ')||'ninguém',seta='  →  ';g.font='600 46px Montserrat, Arial';
+    const wa=g.measureText(a).width,ws=g.measureText(seta).width,wb=g.measureText(b).width,tot=wa+ws+wb,x0=S/2-tot/2;g.textAlign='left';
+    g.fillStyle='#9AA3C4';g.fillText(a,x0,y+80);if(t.saiu.length)g.fillRect(x0,y+64,wa,4);
+    g.fillStyle='#F5F3EC';g.fillText(seta,x0+wa,y+80);g.fillStyle='#F2B632';g.font='800 46px Montserrat, Arial';g.fillText(b,x0+wa+ws,y+80);
+    g.textAlign='center';y+=190});
+  return k}
+let trocaAtual=null;
+function previaTroca(){const L=trocaAtual.L.filter((_,i)=>trocaAtual.sel[i]);$('trEnviar').disabled=$('trBaixar').disabled=!L.length;
+  $('trPrev').hidden=!L.length;if(!L.length)return;trocaAtual.cv=desenharTroca(L);trocaAtual.esc=L;$('trImg').src=trocaAtual.cv.toDataURL('image/png')}
+$('trocaBtn').onclick=()=>{const L=trocas();if(!L.length)return;trocaAtual={L,sel:L.map(()=>true)};
+  const box=$('trLista');box.textContent='';
+  L.forEach((t,i)=>{const r=document.createElement('label');r.className='trl';const c=document.createElement('input');c.type='checkbox';c.checked=true;
+    c.onchange=()=>{trocaAtual.sel[i]=c.checked;previaTroca()};const sp=document.createElement('span');
+    sp.innerHTML=`<b></b><small></small>`;sp.querySelector('b').textContent=`${SEM[t.x.getDay()].slice(0,3)} ${dois(t.x.getDate())}`;sp.querySelector('small').textContent=txtTroca(t);r.append(c,sp);box.appendChild(r)});
+  const q=new Date();$('trHora').textContent=`${dois(q.getHours())}:${dois(q.getMinutes())}`;$('trMsg').textContent='';previaTroca();$('trocaM').hidden=false};
+const fecharTroca=()=>{$('trocaM').hidden=true};
+const marcarAvisado=()=>{if(trocaAtual&&trocaAtual.esc){trocaAtual.esc.forEach(t=>t.it.avTroca=t.sig);salvar();atualizarTrocas()}};
+const nomeTroca=()=>`troca-${R.modo}-${dois(trocaAtual.esc[0].x.getDate())}.png`;
+$('trX').onclick=fecharTroca;$('trFechar').onclick=fecharTroca;
+$('trEnviar').onclick=async()=>{if(!trocaAtual||!trocaAtual.esc)return;const blob=await new Promise(r=>trocaAtual.cv.toBlob(r,'image/png'));
+  const arq=new File([blob],nomeTroca(),{type:'image/png'});
+  if(podeEnviar()){try{await navigator.share({files:[arq],title:'Troca na escala'});marcarAvisado();fecharTroca()}catch(e){}return}
+  $('trBaixar').click()};
+$('trBaixar').onclick=async()=>{if(!trocaAtual||!trocaAtual.esc)return;const blob=await new Promise(r=>trocaAtual.cv.toBlob(r,'image/png'));const nome=nomeTroca();
+  try{if(dl){await dl.save({filename:nome,data:blob})}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove()}
+    $('trMsg').textContent='Imagem baixada! Procure na Galeria ou em Downloads.';marcarAvisado()}catch(e){$('trMsg').textContent='Segure o dedo em cima da imagem e escolha “Salvar imagem”.'}};
+
+/* teclado aberto: esconde o botão amarelo de baixo para sobrar espaço */
+const ehCampo=e=>e&&(e.tagName==='INPUT'&&!['checkbox','radio','button','range','color','file'].includes(e.type)||e.tagName==='TEXTAREA'||e.tagName==='SELECT');
+document.addEventListener('focusin',e=>{if(ehCampo(e.target))document.body.classList.add('digitando')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!ehCampo(document.activeElement))document.body.classList.remove('digitando')},120));
+
+/* ---------- quantas vezes cada um foi escalado ---------- */
+let contAberto=false,contVer='';
+function contagem(){
+  const box=$('contagem');if(!box)return;const its=IT().filter(okIt),cont={};
+  st.membros.forEach(m=>cont[norm(m)]={n:m,q:0,d:[]});
+  its.forEach(it=>{const x=dataIt(it);it.nomes.map(z=>String(z).trim()).filter(Boolean).forEach(nm=>{const k=norm(nm);if(!cont[k])cont[k]={n:nm,q:0,d:[]};cont[k].q++;cont[k].d.push(`${SEM[x.getDay()].slice(0,3)} ${dois(x.getDate())}`)})});
+  const L=Object.values(cont).sort((a,b)=>b.q-a.q||a.n.localeCompare(b.n));
+  const md=L.length?L.reduce((s,a)=>s+a.q,0)/L.length:0,mx=Math.max(1,...L.map(a=>a.q));
+  const muito=a=>a.q>=2&&a.q>=md*1.5&&a.q>=md+1.5;
+  const nM=L.filter(muito).length,nZ=L.filter(a=>!a.q).length;
+  box.textContent='';const sm=document.createElement('summary');
+  sm.innerHTML=`<span>📊 Quantas vezes ${modoSem()?'na semana':'no mês'}</span><small></small>`;
+  sm.querySelector('small').textContent=!L.length?'':[nM?`${nM} com muitas`:'',nZ?`${nZ} sem nenhuma`:''].filter(Boolean).join(' · ')||'tudo equilibrado';
+  box.appendChild(sm);box.open=contAberto;box.ontoggle=()=>{contAberto=box.open};
+  if(!L.length){const p=document.createElement('p');p.className='cvz';p.textContent='Cadastre os nomes para ver a contagem.';box.appendChild(p);return}
+  L.forEach(a=>{const r=document.createElement('button');r.className='cr'+(muito(a)?' alto':'')+(a.q?'':' zero');r.type='button';
+    const nm=document.createElement('span');nm.className='cn';nm.textContent=a.n;
+    if(muito(a)||!a.q){const tg=document.createElement('i');tg.textContent=a.q?'muito':'nenhuma';nm.appendChild(tg)}
+    const br=document.createElement('span');br.className='cb';const f=document.createElement('span');f.style.width=(a.q/mx*100)+'%';br.appendChild(f);
+    const q=document.createElement('b');q.textContent=a.q;r.append(nm,br,q);
+    const dd=document.createElement('small');dd.className='cd';dd.textContent=a.q?'Dias: '+a.d.join(', '):'Não está em nenhum dia.';dd.hidden=contVer!==a.n;r.appendChild(dd);
+    r.onclick=()=>{contVer=contVer===a.n?'':a.n;contagem()};box.appendChild(r)});
+  const ob=document.createElement('p');ob.className='cvz';ob.textContent='Toque num nome para ver os dias. Quem tem dia preferido costuma aparecer menos, e isso é normal.';box.appendChild(ob)}
 
 /* ver a escala do outro (só olhar) */
 const dois=n=>String(n).padStart(2,'0');
