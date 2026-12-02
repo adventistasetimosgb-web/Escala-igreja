@@ -100,6 +100,9 @@ a.pri{display:inline-flex;align-items:center;border-radius:10px;padding:10px 16p
 .ad .qd{color:var(--mut);font-size:12px;font-weight:600;margin:-2px 0 6px}
 .ad .ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px;position:relative}
 .ad .ln button{min-height:40px;width:42px;padding:0;background:transparent;color:var(--red);border:2px solid var(--red)}
+.ad .ln.tr input{border-color:#e0a21a}
+.ad .trt{position:absolute;right:54px;top:-8px;background:#fff4d6;color:#6b4a00;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;pointer-events:none}
+.ad .atz{width:100%;margin-top:12px;min-height:44px;background:transparent;color:#1565c0;border:2px solid #1565c0;font-weight:800}
 .ad .add{border:2px dashed var(--line);background:transparent;width:100%;min-height:38px;font-size:13px}
 .ad .chk{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:14px;font-weight:600;cursor:pointer}
 .ad .chk input{width:20px;height:20px;min-height:0;margin-top:1px}
@@ -117,6 +120,7 @@ a.pri{display:inline-flex;align-items:center;border-radius:10px;padding:10px 16p
   .srow{grid-template-columns:1fr 1fr}.srow>div:first-child{grid-column:1/-1}.srow button{grid-column:1/-1}
   .envio{grid-template-columns:1fr 1fr}.envio>div{grid-column:1/-1}
 }
+.olhob{position:relative;display:block}.olhob input{width:100%;padding-right:58px!important}.olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:46px;height:40px;min-height:0!important;padding:0!important;background:none!important;border:0!important;font-size:20px;box-shadow:none!important;color:inherit}
 </style>
 </head>
 <body>
@@ -361,8 +365,9 @@ function montarCultos(){
 function dadosCulto(){
   const L=porData('louvor')[cultoSel],P=porData('pregacao')[cultoSel];
   const x=(L||P).x;
-  if(!edArte)edArte={preg:P?P.it.nomes.filter(Boolean).slice():[],tema:P?(P.it.o||''):'',louv:L?L.it.nomes.filter(Boolean).slice():[],salvarEscala:false};
-  return{x,L,P}}
+  const base={preg:P?P.it.nomes.filter(Boolean).slice():[],tema:P?(P.it.o||''):'',louv:L?L.it.nomes.filter(Boolean).slice():[]};
+  if(!edArte)edArte={preg:base.preg.slice(),tema:base.tema,louv:base.louv.slice(),salvarEscala:false};
+  return{x,L,P,base}}
 function linhaNome(lista,i,todos,depois){
   const ln=document.createElement('div');ln.className='ln';const inp=document.createElement('input');inp.value=lista[i];inp.autocomplete='off';inp.setAttribute('autocapitalize','words');
   const sg=document.createElement('div');sg.className='sugg';sg.hidden=true;
@@ -372,15 +377,22 @@ function linhaNome(lista,i,todos,depois){
   const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Tirar');x.onclick=()=>{lista.splice(i,1);depois()};
   ln.append(inp,x,sg);return ln}
 function montarDados(){
-  const box=$('arteDados');box.textContent='';box.className='card ad';const {L,P}=dadosCulto();
+  const box=$('arteDados');box.textContent='';box.className='card ad';const {L,P,base}=dadosCulto();
+  const lim=a=>a.map(z=>norm(z)).filter(Boolean),igual=(a,b)=>JSON.stringify(lim(a))===JSON.stringify(lim(b));
+  const mudou=!igual(edArte.preg,base.preg)||!igual(edArte.louv,base.louv)||norm(edArte.tema)!==norm(base.tema);
   const h=(t)=>{const e=document.createElement('h3');e.textContent=t;box.appendChild(e)};
   const quando=(d)=>{const p=document.createElement('div');p.className='qd';const t=d&&d.atualizado&&d.atualizado.toDate?d.atualizado.toDate():null;
     p.textContent=t?`escala atualizada em ${dois(t.getDate())}/${dois(t.getMonth()+1)} às ${dois(t.getHours())}:${dois(t.getMinutes())}`:'sem escala para este dia';box.appendChild(p)};
-  const lista=(arr,todos)=>{arr.forEach((_,i)=>box.appendChild(linhaNome(arr,i,todos,()=>{montarDados();desenharArte()})));
+  const lista=(arr,todos,bs)=>{arr.forEach((_,i)=>{const ln=linhaNome(arr,i,todos,()=>{montarDados();desenharArte()});
+      if(arr[i]&&!lim(bs).includes(norm(arr[i]))){ln.classList.add('tr');const t=document.createElement('span');t.className='trt';t.textContent='trocado aqui';ln.appendChild(t)}
+      ln.querySelector('input').addEventListener('change',()=>montarDados());box.appendChild(ln)});
     const a=document.createElement('button');a.className='add';a.textContent='+ Nome';a.onclick=()=>{arr.push('');montarDados();const ins=box.querySelectorAll('.ln input');ins[ins.length-1]?.focus()};box.appendChild(a)};
-  h('PREGAÇÃO');quando(P?escalas.pregacao:null);lista(edArte.preg,nomesDe('pregacao'));
-  h('TEMA (opcional)');const tm=document.createElement('input');tm.value=edArte.tema;tm.placeholder='Ex.: Mordomia';tm.oninput=()=>{edArte.tema=tm.value;desenharArte()};box.appendChild(tm);
-  h('LOUVOR');quando(L?escalas.louvor:null);lista(edArte.louv,nomesDe('louvor'));
+  h('PREGAÇÃO');quando(P?escalas.pregacao:null);lista(edArte.preg,nomesDe('pregacao'),base.preg);
+  h('TEMA (opcional)');const tm=document.createElement('input');tm.value=edArte.tema;tm.placeholder='Ex.: Mordomia';tm.oninput=()=>{edArte.tema=tm.value;desenharArte()};tm.onchange=()=>montarDados();box.appendChild(tm);
+  h('LOUVOR');quando(L?escalas.louvor:null);lista(edArte.louv,nomesDe('louvor'),base.louv);
+  if(mudou){const at=document.createElement('button');at.className='atz';at.textContent='↻ Atualizar pela escala';
+    at.onclick=()=>{edArte=null;montarDados();msg('arteMsg','Pronto! Nomes de volta como estão na última escala.',true)};box.appendChild(at);
+    const sm=document.createElement('div');sm.className='qd';sm.style.textAlign='center';sm.textContent='Desfaz as trocas feitas aqui e volta para os nomes da última escala.';box.appendChild(sm)}
   const ck=document.createElement('label');ck.className='chk';const cb=document.createElement('input');cb.type='checkbox';cb.checked=edArte.salvarEscala;cb.onchange=()=>edArte.salvarEscala=cb.checked;
   ck.append(cb,'Trocar também na escala (o responsável vê a troca no app dele)');box.appendChild(ck);
   const sv=document.createElement('button');sv.className='pri';sv.style.cssText='width:100%;margin-top:8px';sv.textContent='Salvar troca na escala';sv.onclick=salvarNaEscala;box.appendChild(sv);
@@ -456,6 +468,7 @@ $('gSair').onclick=async()=>{try{await fb.Au.signOut(fb.auth)}catch(e){}location
   fb.Au.onAuthStateChanged(fb.auth,u=>{if(u&&u.email===GERENTE)mostrar(true);else{mostrar(false);if(u)msg('gMsg','Este aparelho está com a senha do '+(u.email||'').split('@')[0]+'. Digite a senha do gerente.')}});
 })();
 }
+document.querySelectorAll('input[type=password]').forEach(i=>{const w=document.createElement('span');w.className='olhob';i.parentNode.insertBefore(w,i);w.appendChild(i);const b=document.createElement('button');b.type='button';b.className='olho';b.textContent='👁️';b.setAttribute('aria-label','Mostrar senha');b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'🙈':'👁️';b.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');i.focus()};w.appendChild(b)});
 </script>
 </body>
 </html>
