@@ -223,8 +223,12 @@ body.semSenha .abas{display:none}
 .dq.off .ck{background:var(--card);border:2px solid var(--mut)}
 .dq b{font-size:16px;cursor:pointer}
 .dq .st{display:flex;align-items:center;gap:8px}
-.dq .st button{width:40px;min-height:40px;height:40px;padding:0;font-size:22px;background:var(--card);color:var(--acc);border:2px solid var(--line)}
+.dq .st button{width:40px;min-height:40px;height:40px;padding:0;font-size:22px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .dq .st u{text-decoration:none;font-weight:900;font-size:22px;min-width:24px;text-align:center}
+.dq .fx{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-top:1px dashed var(--line);padding-top:6px}
+.dq .fx small{font-size:12px;color:var(--mut);font-weight:700}
+.dq .fxc{min-height:30px;padding:2px 10px;font-size:13px;border-radius:20px;background:var(--acc);color:#fff;border:0}
+.dq .fxs{min-height:32px;height:32px;width:auto;max-width:150px;padding:0 8px;font-size:13px;border-radius:20px;border:2px dashed var(--line);background:var(--card);color:var(--ink)}
 .dq .st small{font-size:12px;color:var(--mut);font-weight:700}
 .opcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
 .opc{min-height:42px;font-size:13px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px}
@@ -244,7 +248,16 @@ body.semSenha .abas{display:none}
 .mem .stb[aria-pressed=true]{background:#f2b632;border-color:#f2b632;color:#3a2a00}
 .mem .dsb{min-height:38px;padding:0 9px;font-size:12px;background:var(--bg);border:2px solid var(--line);color:var(--mut)}
 .mem .dsb[aria-pressed=true]{border-color:#d9a21b;color:#b98510;background:rgba(217,162,27,.12)}
-.mem .chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.mem .chips{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;margin-top:6px}
+.mem .chips button:not(.swa){padding:2px 10px}
+.mem .swa{margin-left:auto;display:flex;align-items:center;gap:5px;background:none!important;border:0!important;padding:0;min-height:32px;color:var(--mut);font-size:11px;font-weight:800;width:auto}
+.mem .swa span{width:40px;height:22px;border-radius:12px;background:#2e9e5b;position:relative;flex:none}
+.mem .swa span::after{content:'';position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.mem .swa[aria-checked=false] span{background:#8a8fa3}.mem .swa[aria-checked=false] span::after{right:auto;left:3px}
+.mem.off .mlin span{opacity:.55;text-decoration:line-through}
+.mem.off .mlin span i{text-decoration:none;display:inline-block}
+.mem.off .stb,.mem.off .dsb,.mem.off .chips button{opacity:.45}
+.mem .tg3{font-style:normal;font-size:10px;font-weight:800;background:#8a8fa3;color:#fff;border-radius:20px;padding:2px 7px;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .mem .chips small{font-size:12px;color:var(--mut);font-weight:700}
 .mem .chips button{min-height:32px;padding:2px 12px;font-size:12px;border-radius:20px;background:transparent;border:2px solid var(--line);color:var(--mut)}
 .mem .chips button[aria-pressed=true]{background:#1565c0;border-color:#1565c0;color:#fff}
@@ -475,7 +488,7 @@ function gerar(){
   let datas=[];
   if(modoSem())datas=diasSem().filter(x=>st.dias.includes(x.getDay()));
   else{const fim=new Date(st.ano,st.mes+1,0).getDate();for(let d=1;d<=fim;d++){const x=new Date(st.ano,st.mes,d);if(st.dias.includes(x.getDay()))datas.push(x)}}
-  const M=[...new Set(st.membros.map(m=>m.trim()).filter(Boolean))],uso={},usoAp={};M.forEach(m=>{uso[m]=0;usoAp[m]=0});
+  const M=[...new Set(st.membros.map(m=>m.trim()).filter(Boolean))].filter(m=>!mt(m).off),uso={},usoAp={};M.forEach(m=>{uso[m]=0;usoAp[m]=0});
   const louvor=R.modo==='louvor';let ant=[];
   const escolher=(pool,q,wd,extra)=>{
     const bons=pool.filter(m=>prefere(m,wd)),base=bons.length>=q?bons:pool;
@@ -483,10 +496,13 @@ function gerar(){
       .sort((a,b)=>a.k-b.k).slice(0,q).map(o=>o.m)};
   setIT(datas.map(x=>{
     const wd=x.getDay(),q=Math.min(qtdDe(wd),M.length);let ord=[];
+    const fix=fixosDe(wd).filter(m=>M.includes(m)).slice(0,q),livres=M.filter(m=>!fix.includes(m));
     const estrelas=louvor?M.filter(m=>mt(m).star):[];
-    if(louvor&&estrelas.length&&q>0){const ap=escolher(estrelas,1,wd,usoAp)[0];usoAp[ap]++;ord=[ap];
-      ord=ord.concat(escolher(M.filter(m=>m!==ap),q-1,wd))}
-    else ord=escolher(M,q,wd);
+    if(louvor&&estrelas.length&&q>0){const fe=fix.filter(m=>mt(m).star);
+      const ap=fe.length?escolher(fe,1,wd,usoAp)[0]:(fix.length<q?escolher(estrelas.filter(m=>!fix.includes(m)),1,wd,usoAp)[0]:null);
+      if(ap)usoAp[ap]++;ord=ap?[ap]:[];fix.forEach(m=>{if(!ord.includes(m))ord.push(m)});
+      ord=ord.concat(escolher(livres.filter(m=>!ord.includes(m)),q-ord.length,wd))}
+    else{ord=fix.slice();ord=ord.concat(escolher(livres,q-ord.length,wd))}
     ord.forEach(m=>uso[m]++);ant=ord;
     return modoSem()?{d:x.getDate(),m:x.getMonth(),a:x.getFullYear(),nomes:ord,o:''}:{d:x.getDate(),nomes:ord,o:''}}));
   return datas.length;
@@ -687,7 +703,7 @@ const curto={3:'Qua',4:'Qui',5:'Sex',6:'Sáb',0:'Dom'};
 function membros(){
   const L=$('listaMem');L.innerHTML='';const louvor=R.modo==='louvor';
   ['mem-l','mem-p'].forEach(i=>document.getElementById('dica-'+i)?.remove());
-  dica(louvor?'mem-l':'mem-p',louvor?'MIN = quem ministra o culto (o app coloca 1 por dia). Qui / Sáb / Dom = dias que a pessoa prefere; sem marcar vale qualquer dia.':'“Destaque” = a caixinha sai com borda dourada na escala (ex.: o pastor). Qui / Sáb / Dom = dias que prefere pregar; sem marcar vale qualquer dia.',L.parentNode,true);
+  dica(louvor?'mem-l':'mem-p',louvor?'MIN = quem ministra o culto (o app coloca 1 por dia). Qui / Sáb / Dom = dias que a pessoa prefere; sem marcar vale qualquer dia.':'“Destaque” aparece só em nomes que começam com “Pastor”: a caixinha sai com borda dourada na escala. Qui / Sáb / Dom = dias que prefere pregar; sem marcar vale qualquer dia.',L.parentNode,true);
   if(!st.membros.length){L.innerHTML='<div class="vazio">Ninguém cadastrado ainda.</div>';return}
   st.membros.forEach((m,i)=>{const r=document.createElement('div');r.className='mem';const M=mt(m);
     if(editando===i){r.classList.add('editando');const inp=document.createElement('input');inp.value=m;inp.setAttribute('aria-label','Editar nome');
@@ -705,15 +721,19 @@ function membros(){
     lin.appendChild(s);
     if(louvor){const b=document.createElement('button');b.className='stb';b.textContent='MIN';b.setAttribute('aria-pressed',!!M.star);b.setAttribute('aria-label',(M.star?'Tirar ':'Marcar ')+m+' como quem ministra o culto');
       b.onclick=()=>{setMt(m,'star',!M.star);salvar();membros()};lin.appendChild(b)}
-    else{const b=document.createElement('button');b.className='dsb';b.textContent='Destaque';b.setAttribute('aria-pressed',!!M.dest);b.setAttribute('aria-label',(M.dest?'Tirar destaque de ':'Destacar ')+m);
+    else if(/^PASTOR\b/.test(norm(m))||M.dest){const b=document.createElement('button');b.className='dsb';b.textContent='Destaque';b.setAttribute('aria-pressed',!!M.dest);b.setAttribute('aria-label',(M.dest?'Tirar destaque de ':'Destacar ')+m);
       b.onclick=()=>{setMt(m,'dest',!M.dest);salvar();membros();agendar()};lin.appendChild(b)}
     const ed=document.createElement('button');ed.className='edb';ed.textContent='✏️';ed.setAttribute('aria-label','Editar '+m);ed.onclick=()=>{editando=i;membros()};
     const x=document.createElement('button');x.className='x';doisToques(x,'×',()=>{st.membros.splice(i,1);delete META()[m];editando=-1;salvar();membros()});x.setAttribute('aria-label','Remover '+m);
     lin.append(ed,x);
-    const ch=document.createElement('div');ch.className='chips';const lb=document.createElement('small');lb.textContent=louvor?'Prefere:':'Prefere pregar:';ch.appendChild(lb);
+    const ch=document.createElement('div');ch.className='chips';const lb=document.createElement('small');lb.textContent='Prefere:';ch.appendChild(lb);
     const dd=Array.isArray(M.dias)?M.dias:[];
     diasCulto().forEach(([v])=>{const b=document.createElement('button');b.textContent=curto[v];b.setAttribute('aria-pressed',dd.includes(v));
       b.onclick=()=>{setMt(m,'dias',dd.includes(v)?dd.filter(z=>z!==v):dd.concat([v]));salvar();membros()};ch.appendChild(b)});
+    const on=!M.off,sw=document.createElement('button');sw.className='swa';sw.setAttribute('role','switch');sw.setAttribute('aria-checked',on);
+    sw.setAttribute('aria-label',(on?'Desativar ':'Ativar ')+m);sw.innerHTML='<b></b><span></span>';sw.querySelector('b').textContent=on?'Ativo':'Inativo';
+    sw.onclick=()=>{setMt(m,'off',on);salvar();membros();contagem()};ch.appendChild(sw);
+    if(!on){r.classList.add('off');const t=document.createElement('i');t.className='tg3';t.textContent='inativo';s.appendChild(t)}
     r.append(lin,ch);L.appendChild(r)});
 }
 function addMem(nome){nome=nome.trim();if(!nome)return false;if(st.membros.some(m=>m.toLowerCase()===nome.toLowerCase()))return false;st.membros.push(nome);return true}
@@ -793,7 +813,18 @@ function diasQ(){
     else if(on){const mn=document.createElement('button');mn.textContent='−';mn.setAttribute('aria-label','Menos pessoas na '+n);const u=document.createElement('u');u.textContent=qtdDe(v);const ma=document.createElement('button');ma.textContent='+';ma.setAttribute('aria-label','Mais pessoas na '+n);
       const mud=k=>{st.qtdDia=Object.assign({},st.qtdDia);st.qtdDia[v]=Math.max(1,Math.min(8,qtdDe(v)+k));salvar();diasQ()};mn.onclick=()=>mud(-1);ma.onclick=()=>mud(1);q.append(mn,u,ma)}
     else{const sm=document.createElement('small');sm.textContent='não tem';q.appendChild(sm)}
-    r.append(ck,b,q);box.appendChild(r)})}
+    r.append(ck,b,q);
+    if(on&&R.modo==='louvor'){const fx=fixosDe(v),lin=document.createElement('div');lin.className='fx';const lb=document.createElement('small');lb.textContent='📌 Fixos:';lin.appendChild(lb);
+      fx.forEach(nm=>{const c=document.createElement('button');c.className='fxc';c.textContent=nm+' ×';c.setAttribute('aria-label','Tirar '+nm+' dos fixos de '+n);
+        c.onclick=()=>{setFixos(v,fx.filter(z=>z!==nm));diasQ()};lin.appendChild(c)});
+      if(fx.length<qtdDe(v)){const sel=document.createElement('select');sel.className='fxs';sel.setAttribute('aria-label','Escolher fixo para '+n);
+        const o0=document.createElement('option');o0.value='';o0.textContent=fx.length?'+ outro':'+ escolher';sel.appendChild(o0);
+        st.membros.filter(m=>!mt(m).off&&!fx.includes(m)).forEach(m=>{const o=document.createElement('option');o.value=o.textContent=m;sel.appendChild(o)});
+        sel.onchange=()=>{if(sel.value){setFixos(v,fx.concat([sel.value]));diasQ()}};lin.appendChild(sel)}
+      r.appendChild(lin)}
+    box.appendChild(r)})}
+const fixosDe=wd=>R.modo!=='louvor'?[]:((st.fixos||{})[wd]||[]).filter(m=>st.membros.includes(m));
+const setFixos=(wd,l)=>{st.fixos=Object.assign({},st.fixos);st.fixos[wd]=l;salvar()};
 $('nao').onclick=()=>$('conf').classList.remove('on');
 $('sim').onclick=()=>{
   if(!st.membros.length){$('msgAuto').textContent=`Primeiro cadastre os nomes na aba “${TX[R.modo].tab}”.`;return}
@@ -1006,7 +1037,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(!ehCampo(document.ac
 let contAberto=false,contVer='';
 function contagem(){
   const box=$('contagem');if(!box)return;const its=IT().filter(okIt),cont={};
-  st.membros.forEach(m=>cont[norm(m)]={n:m,q:0,d:[]});
+  st.membros.filter(m=>!mt(m).off).forEach(m=>cont[norm(m)]={n:m,q:0,d:[]});
   its.forEach(it=>{const x=dataIt(it);it.nomes.map(z=>String(z).trim()).filter(Boolean).forEach(nm=>{const k=norm(nm);if(!cont[k])cont[k]={n:nm,q:0,d:[]};cont[k].q++;cont[k].d.push(`${SEM[x.getDay()].slice(0,3)} ${dois(x.getDate())}`)})});
   const L=Object.values(cont).sort((a,b)=>b.q-a.q||a.n.localeCompare(b.n));
   const md=L.length?L.reduce((s,a)=>s+a.q,0)/L.length:0,mx=Math.max(1,...L.map(a=>a.q));
