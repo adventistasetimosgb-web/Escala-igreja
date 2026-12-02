@@ -489,13 +489,27 @@ function gerar(){
   if(modoSem())datas=diasSem().filter(x=>st.dias.includes(x.getDay()));
   else{const fim=new Date(st.ano,st.mes+1,0).getDate();for(let d=1;d<=fim;d++){const x=new Date(st.ano,st.mes,d);if(st.dias.includes(x.getDay()))datas.push(x)}}
   const M=[...new Set(st.membros.map(m=>m.trim()).filter(Boolean))].filter(m=>!mt(m).off),uso={},usoAp={};M.forEach(m=>{uso[m]=0;usoAp[m]=0});
-  const louvor=R.modo==='louvor';let ant=[];
-  const escolher=(pool,q,wd,extra)=>{
-    const bons=pool.filter(m=>prefere(m,wd)),base=bons.length>=q?bons:pool;
-    return base.map(m=>({m,k:(extra?extra[m]*10:0)+uso[m]*10+(ant.includes(m)&&pool.length>=q*2?5:0)+(prefere(m,wd)?0:8)+Math.random()}))
+  const louvor=R.modo==='louvor',dia=864e5;
+  /* costumes: o que foi enviado antes do período que está sendo gerado */
+  const ini=datas.length?datas[0]:new Date(st.ano,st.mes,1),hab={},ult={};
+  Object.entries(st.hist||{}).forEach(([k,ns])=>{const [a,mm,d]=k.split('-').map(Number),x=new Date(a,mm,d);if(x>=ini)return;
+    ns.forEach(n=>{(hab[x.getDay()]=hab[x.getDay()]||{})[n]=((hab[x.getDay()]||{})[n]||0)+1;if(!ult[n]||x>ult[n])ult[n]=x})});
+  /* quem já está na outra escala em cada dia (última imagem enviada + escala salva do outro) */
+  const outro=louvor?'pregacao':'louvor',noOutro={};
+  const pega=(k,ns)=>{(noOutro[k]=noOutro[k]||new Set());ns.forEach(n=>n&&noOutro[k].add(norm(n)))};
+  try{const a=artes[outro];if(a&&Array.isArray(a.datas))a.datas.forEach(x=>pega(`${x.a!=null?x.a:a.ano}-${x.m!=null?x.m:a.mes}-${x.d}`,x.nomes||[]))}catch(e){}
+  try{const S=R[outro];if(S){const A=S.periodo==='semana'?((S.sem&&S.sem.itens)||[]):(S.itens||[]);
+    A.forEach(it=>{const x=it.m!=null&&it.a!=null?new Date(it.a,it.m,+it.d):new Date(S.ano,S.mes,+it.d);if(x.getDate()===+it.d)pega(chave(x),it.nomes||[])})}}catch(e){}
+  let x0=null,ocup=new Set();
+  const folga=m=>{const u=ult[norm(m)];if(!u||!x0)return 0;const n=Math.round((x0-u)/dia);return n<3?14:n<6?8:n<10?3:0};
+  const escolher=(pool,q,wd,extra)=>{if(q<=0)return[];
+    const livre=pool.filter(m=>!ocup.has(norm(m))),p1=livre.length>=q?livre:pool;
+    const bons=p1.filter(m=>prefere(m,wd)),base=bons.length>=q?bons:p1;
+    const h=hab[wd]||{};
+    return base.map(m=>({m,k:(extra?extra[m]*10:0)+uso[m]*10+folga(m)+(prefere(m,wd)?0:8)+(ocup.has(norm(m))?40:0)-Math.min(6,(h[norm(m)]||0)*1.5)+Math.random()*2}))
       .sort((a,b)=>a.k-b.k).slice(0,q).map(o=>o.m)};
   setIT(datas.map(x=>{
-    const wd=x.getDay(),q=Math.min(qtdDe(wd),M.length);let ord=[];
+    const wd=x.getDay(),q=Math.min(qtdDe(wd),M.length);let ord=[];x0=x;ocup=noOutro[chave(x)]||new Set();
     const fix=fixosDe(wd).filter(m=>M.includes(m)).slice(0,q),livres=M.filter(m=>!fix.includes(m));
     const estrelas=louvor?M.filter(m=>mt(m).star):[];
     if(louvor&&estrelas.length&&q>0){const fe=fix.filter(m=>mt(m).star);
@@ -503,7 +517,7 @@ function gerar(){
       if(ap)usoAp[ap]++;ord=ap?[ap]:[];fix.forEach(m=>{if(!ord.includes(m))ord.push(m)});
       ord=ord.concat(escolher(livres.filter(m=>!ord.includes(m)),q-ord.length,wd))}
     else{ord=fix.slice();ord=ord.concat(escolher(livres,q-ord.length,wd))}
-    ord.forEach(m=>uso[m]++);ant=ord;
+    ord.forEach(m=>{uso[m]++;ult[norm(m)]=x});
     return modoSem()?{d:x.getDate(),m:x.getMonth(),a:x.getFullYear(),nomes:ord,o:''}:{d:x.getDate(),nomes:ord,o:''}}));
   return datas.length;
 }
@@ -950,7 +964,12 @@ function recebeEscala(m,snap){
   if(m===R.modo){const a=document.activeElement,digitando=a&&a.matches&&a.matches('#p-escala input,#p-membros input,#p-imagem input');if(!digitando)aplicarModo();else st=R[m]}}
 
 /* a arte que a pessoa baixou ou mandou vira a "última escala" que o outro vê */
+/* histórico do que foi enviado (para o gerador aprender os costumes) */
+function registrarHist(){try{const h=Object.assign({},st.hist),lim=Date.now()-150*864e5;
+  listaItens().filter(okIt).forEach(i=>{const x=dataIt(i);h[`${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`]=i.nomes.map(norm).filter(Boolean)});
+  Object.keys(h).forEach(k=>{const [a,m,d]=k.split('-').map(Number);if(new Date(a,m,d)<lim)delete h[k]});st.hist=h;salvar()}catch(e){}}
 async function publicarArte(){
+  registrarHist();
   const m=R.modo;if(!fb||!podeEditar(m)||!usuario)return;
   try{const k=document.createElement('canvas');k.width=864;k.height=Math.round(cv.height*864/1080);k.getContext('2d').drawImage(cv,0,0,k.width,k.height);
     let q=.82,img=k.toDataURL('image/jpeg',q);while(img.length>900000&&q>.35){q-=.12;img=k.toDataURL('image/jpeg',q)}
